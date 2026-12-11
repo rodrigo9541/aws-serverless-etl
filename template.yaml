@@ -1,0 +1,55 @@
+# rodrigo9541 · 2026-07-14
+# Diario de bordo: tudo em SAM pra eu subir com um "sam deploy" e nao sair clicando
+# no console (e esquecendo o que cliquei). Lambda + buckets + a permissao certinha,
+# so o que precisa, nada a mais. Infra como codigo salva vidas (e empregos).
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless ETL - S3 -> Lambda transform -> curated S3 -> Athena
+
+Globals:
+  Function:
+    Runtime: python3.11
+    Timeout: 60
+    MemorySize: 256
+
+Resources:
+  LandingBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  CuratedBucket:
+    Type: AWS::S3::Bucket
+
+  TransformFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: transform.handler.lambda_handler
+      CodeUri: src/
+      Environment:
+        Variables:
+          CURATED_BUCKET: !Ref CuratedBucket
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref LandingBucket
+        - S3CrudPolicy:
+            BucketName: !Ref CuratedBucket
+      Events:
+        NewFile:
+          Type: S3
+          Properties:
+            Bucket: !Ref LandingBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: landing/
+
+Outputs:
+  TransformFunctionArn:
+    Value: !GetAtt TransformFunction.Arn

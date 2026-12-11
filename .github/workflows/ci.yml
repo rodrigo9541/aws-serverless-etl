@@ -1,0 +1,23 @@
+# rodrigo9541 · 2026-07-16
+# Diario de bordo: CI voando porque o core e Python puro (nada de Java/Spark aqui).
+# Ruff + pytest + valida o JSON da state machine. Verde em segundos, do jeito que gosto.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: pytest -q
+      - run: python -c "import json; json.load(open('statemachine/pipeline.asl.json'))"

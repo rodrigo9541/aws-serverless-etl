@@ -1,0 +1,8 @@
+# rodrigo9541 · 2026-07-02
+# Diario de bordo: o de sempre + artefatos do SAM.
+__pycache__/
+*.egg-info/
+.venv/
+.aws-sam/
+.pytest_cache/
+.ruff_cache/
